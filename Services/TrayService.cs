@@ -187,7 +187,7 @@ public sealed class TrayService : IDisposable
             }));
         }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
 
-        Log.Write($"tray started (v{AppInfo.VersionText}, portable={AppPaths.IsPortable})");
+        Log.Write($"tray started (v{AppInfo.DisplayText}, portable={AppPaths.IsPortable})");
     }
 
     static void Safe(Action a)

@@ -153,6 +153,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          body: |
+            **About the installer:** `Rooznama-<version>-setup-<arch>.exe` is a one-click installer. It shows no wizard and asks nothing: it installs for the current user only (no admin rights) into `%LocalAppData%\Rooznama` and starts the app, which lives in the system tray (no window opens). To choose a folder, use the portable ZIP or run `Setup.exe --installto "D:\Apps\Rooznama"`.
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}   # v0.11.0-beta.1 -> pre-release (only beta versions follow those)
           

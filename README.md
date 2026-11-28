@@ -107,7 +107,7 @@ Get one of the four files from [Releases](https://github.com/Abulhallaj/rooznama
 | Windows 32-bit | `Rooznama-<version>-portable-x86.zip` | `Rooznama-<version>-setup-x86.exe` |
 
 - **Portable:** extract anywhere and run `Rooznama.exe`. Settings and the log stay in the `data` folder in the extracted `Rooznama` folder.
-- **Installer:** per-user install without admin rights, Start menu entry, clean uninstall.
+- **Installer:** **one-click, no wizard.** Running `Setup.exe` installs immediately and without asking anything: for the current user only (no admin rights), into `%LocalAppData%\Rooznama`, with a Start menu entry, and then starts the app. Rooznama has no window at startup, so look for its icon in the system tray. To choose another folder use the portable ZIP, or run `Setup.exe --installto "D:\Apps\Rooznama"`. Uninstall from Windows Settings > Apps.
 - Both update themselves in place (see Updates). Versions older than the first Velopack release have to be replaced once by hand.
 - The icon appears in the system tray (on Windows 11 it may be in the overflow area — drag it to the bar).
 
