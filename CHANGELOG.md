@@ -4,6 +4,8 @@ All notable changes to **Rooznama (روزنما)** are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
+
+## [0.11.0] - 2026-11-29
 ### Added
 - **In-place updates with Velopack.** Settings > Updates: **Download and install** downloads only the changed files (delta packages) from the GitHub release and restarts the app. The automatic check and its switch work as before; the notification still opens the release page.
 - **First-run hint after installing:** a tray notification says the app runs in the system tray. On Windows 11, if the icon landed in the hidden area, the notification says so and a click opens the taskbar settings ("Other system tray icons") to keep it visible. Nothing is changed automatically.
