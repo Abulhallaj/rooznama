@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Drawing.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Win32;
 using Rooznama.Services;
+using Velopack;
 
 namespace Rooznama;
 
@@ -28,8 +30,25 @@ public partial class App : Application
     public static FlyoutWindow Flyout { get; private set; } = null!;
     public static TrayService Tray { get; private set; } = null!;
 
+    /// <summary>true on the first run right after the Velopack installer (the app has no window to say it is running).</summary>
+    public static bool IsFirstRun { get; private set; }
+
     public App()
     {
+        // Velopack install / update / uninstall hooks: must run first; during those runs it does its job and exits.
+        VelopackApp.Build()
+            .OnFirstRun(_ => IsFirstRun = true)
+            .OnBeforeUninstallFastCallback(_ =>
+            {
+                try
+                {
+                    using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
+                    key?.DeleteValue("Rooznama", false);   // remove "Start with Windows" so it doesn't point at a missing exe
+                }
+                catch { }
+            })
+            .Run();
+
         _mutex = new Mutex(true, "Rooznama.SingleInstance", out bool isNew);
         if (!isNew) Environment.Exit(0);
 
@@ -49,6 +68,7 @@ public partial class App : Application
 
         if (Settings.StartWithWindows) Settings.ApplyStartup();   // keeps the Run path current if the exe was moved/updated
         UpdateService.Start();
+        if (IsFirstRun) TrayHint.ShowOnFirstRun();
     }
 
     /// <summary>The FontFamily string actually applied (shown in About for diagnosis).</summary>

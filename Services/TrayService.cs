@@ -187,7 +187,7 @@ public sealed class TrayService : IDisposable
             }));
         }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
 
-        Log.Write($"tray started (v{AppInfo.VersionText}, portable={AppPaths.IsPortable})");
+        Log.Write($"tray started (v{AppInfo.DisplayText}, portable={AppPaths.IsPortable})");
     }
 
     static void Safe(Action a)
@@ -243,7 +243,7 @@ public sealed class TrayService : IDisposable
                 case WM_LBUTTONUP: EndHover(); Toggle(); break;
                 case WM_RBUTTONUP: EndHover(); ShowMenu(); break;
                 case NIN_BALLOONUSERCLICK:
-                    if (_balloonUrl is not null) _ = Windows.System.Launcher.LaunchUriAsync(new Uri(_balloonUrl));
+                    OpenBalloonLink();
                     break;
             }
             return IntPtr.Zero;
@@ -371,6 +371,16 @@ public sealed class TrayService : IDisposable
         szInfo = "",
         szInfoTitle = ""
     };
+
+    // ShellExecute (not Launcher.LaunchUriAsync): it also opens ms-settings: links when the click comes from the notification;
+    // the log shows whether Windows delivered the click at all.
+    void OpenBalloonLink()
+    {
+        Log.Write($"notification clicked → {_balloonUrl ?? "(no link)"}");
+        if (_balloonUrl is null) return;
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_balloonUrl) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Write("notification link failed: " + ex.Message); }
+    }
 
     /// <summary>Balloon / toast from the tray icon; clicking it opens <paramref name="url"/>.</summary>
     public void Notify(string title, string text, string? url)
