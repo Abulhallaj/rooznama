@@ -87,7 +87,7 @@ jobs:
           }
           vpk pack --packId Rooznama --packTitle Rooznama --packVersion $env:VERSION `
             --packDir "publish/${{ matrix.arch }}" --mainExe Rooznama.exe `
-            --runtime $ch --channel $ch --icon Assets/Rooznama.ico --outputDir Releases
+            --runtime $ch --channel $ch --icon packaging/AppIcon.ico --outputDir Releases
           if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
 
       # dist = only what belongs to THIS release (the previous full package vpk downloaded stays out) + readable file names
@@ -154,7 +154,7 @@ jobs:
         with:
           files: dist/*
           body: |
-            **About the installer:** `Rooznama-<version>-setup-<arch>.exe` is a one-click installer. It shows no wizard and asks nothing: it installs for the current user only (no admin rights) into `%LocalAppData%\Rooznama` and starts the app, which lives in the system tray (no window opens). To choose a folder, use the portable ZIP or run `Setup.exe --installto "D:\Apps\Rooznama"`.
+            **About the installer:** `Rooznama-<version>-setup-<arch>.exe` is a one-click installer. It shows no wizard and asks nothing: it installs for the current user only (no admin rights) into `%LocalAppData%\Rooznama` with Start menu and Desktop shortcuts, and starts the app, which lives in the system tray (no window opens). To choose a folder, use the portable ZIP or run `Setup.exe --installto "D:\Apps\Rooznama"`.
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}   # v0.11.0-beta.1 -> pre-release (only beta versions follow those)
           
