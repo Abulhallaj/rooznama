@@ -28,10 +28,11 @@ public sealed class SettingsHelp : HelpSection
         - **نمایش تاریخ قمری در Tooltip**
         - **نمایش روز قمری در خانه‌های تقویم**
         - **نمایش شماره هفته در تقویم:** ستون شماره‌ی هفته در تقویم اصلی (از نسخه ۰.۹.۰).
+        - **اعلان زمان رویدادها:** اگر روشن باشد، برای اعلان‌هایی که به رویدادهای شخصی اضافه کرده‌اید در زمان مقرر یک پیام از آیکون Tray نشان داده می‌شود. اگر خاموش باشد هیچ اعلانی نشان داده نمی‌شود.
 
         ## به‌روزرسانی
         - **بررسی خودکار نسخه جدید:** برنامه آخرین نسخه را از GitHub می‌خواند. اطلاعات شخصی یا آمار استفاده ارسال نمی‌شود.
-        - **بررسی اکنون:** همین الان بررسی می‌کند. اگر نسخه جدیدی باشد، دکمه‌ی «دانلود و نصب» فقط فایل‌های تغییرکرده را دانلود می‌کند و برنامه را دوباره باز می‌کند.
+        - دکمه‌ی **بررسی اکنون** و «دانلود و نصب» در صفحه‌ی «درباره» است.
         """,
         """
         Every change in Settings is saved at once.
@@ -54,9 +55,10 @@ public sealed class SettingsHelp : HelpSection
         - **Show the Hijri date in tooltips**
         - **Show the Hijri day in calendar cells**
         - **Show the week number in the calendar:** the week-number column in the main calendar (since version 0.9.0).
+        - **Notify when an event reminder is due:** when on, the tray icon shows a message at the time of every notification you added to a personal event. When off, no notification is shown.
 
         ## Updates
         - **Check for updates automatically:** the app reads the latest release from GitHub. No personal data or usage statistics are sent.
-        - **Check now:** checks right now. If there is a newer version, "Download and install" downloads only the changed files and restarts the app.
+        - The **Check now** button and "Download and install" are on the About page.
         """);
 }

@@ -8,7 +8,7 @@ public sealed class FlyoutHelp : HelpSection
 
     public override (string Fa, string En) Body => (
         """
-        با کلیک چپ روی آیکون یک تقویم ماهانه کنار آن باز می‌شود. بالای آن تاریخ امروز (شمسی و میلادی) نوشته شده و دکمه‌ی فلش کنارش تقویم را کوچک یا بزرگ می‌کند؛ برنامه یادش می‌ماند که آخر بار چه حالتی بود.
+        با کلیک چپ روی آیکون یک تقویم ماهانه کنار آن باز می‌شود. بالای آن تاریخ امروز (شمسی و میلادی) نوشته شده و دکمه‌ی فلش کنارش تقویم را کوچک یا بزرگ می‌کند؛ برنامه یادش می‌ماند که آخر بار چه حالتی بود. با **دابل‌کلیک** روی آیکون پنجره‌ی اصلی باز می‌شود (و تقویم کوچک بسته می‌ماند).
 
         ## جابه‌جایی
         - **فلش‌های بالا و پایین** ماه قبل و ماه بعد را نشان می‌دهند.
@@ -25,7 +25,7 @@ public sealed class FlyoutHelp : HelpSection
         > این تقویم عمداً ساده مانده است. شماره‌ی هفته، روز قمری در خانه‌ها و زمینه‌ی قرمز تعطیلات فقط در تقویم اصلی (پنجره‌ی اصلی) هستند.
         """,
         """
-        A left click on the icon opens a monthly calendar next to it. At the top it shows today's date (Shamsi and Gregorian) and an arrow button that collapses or expands the calendar; the app remembers which state you left it in.
+        A left click on the icon opens a monthly calendar next to it. At the top it shows today's date (Shamsi and Gregorian) and an arrow button that collapses or expands the calendar; the app remembers which state you left it in. A **double click** on the icon opens the main window instead (and the small calendar stays closed).
 
         ## Moving around
         - **The up and down arrows** show the previous and the next month.

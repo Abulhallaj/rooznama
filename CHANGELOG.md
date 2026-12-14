@@ -5,6 +5,47 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ## Unreleased
 
+## [0.12.0] - 2026-12-14
+### Added (experimental personal event)
+- **Personal events** in the main calendar: add, edit and delete (all-day or timed, with notes). They are stored in `personal-events.json` next to `settings.json` (atomic writes; a damaged file is kept as `.bad`; a file from a newer version is never overwritten).
+- **Colour and emoji.** Two buttons at the end of the title box: an emoji button (opens the Windows emoji panel; the emoji becomes part of the title, as it is in Google) and a coloured circle with the 11 Google Calendar event colours. The colour is drawn as a dot (up to three) on the day's cell in the main calendar and as a faint background of the event in the day's list (`MainCalendarMetrics.EventDot*`).
+- **Date box** shows the date in the calendar of the interface (Shamsi in Persian) with the Gregorian date fainter beside it, and opens a calendar of the same kind; the stored date is still Gregorian.
+- **Start and end time side by side** (start on the right in Persian).
+- **Repeat like Google Calendar:** does not repeat, daily, weekly, monthly, annually or custom (every N days/weeks/months/years, weekdays, "day N / last day / Nth weekday / last weekday" of the month, ends never / on a date / after N times). Monthly and annual rules count in the Shamsi, Hijri or Gregorian calendar. This replaces the old "repeat every year" check box.
+- **Notifications:** up to five per event (minutes, hours, days or weeks before the start; for an all-day event a number of days before at a chosen time). `ReminderService` shows a tray notification at the time (click opens the calendar); a reminder that came due while the app was closed or the computer asleep is shown on return if the event has not ended. New setting **Notify when an event reminder is due** (Settings > Calendar).
+- Help: new topic "Personal events"; the main calendar and settings topics are updated.
+- Tests for the rules (days, counts, end dates, monthly patterns, Shamsi and Hijri), the RRULE conversion both ways, the reminders and the colours.
+
+### Added (more)
+- **Event dialog in boxes:** title, time, repeat, notifications and notes each in a box of their own; repeat and notifications fold away when the event has none; the dialog scrolls when the window is small.
+- **Our own date picker** (`DateBox` / `DatePanel`) replaces the system's CalendarDatePicker in the event dialog and the converter: days of the month, a list of the months in the order of the calendar (Farvardin first, Muharram first, January first), a list of years, "today", the Persian weekday letters, and in the event dialog tabs to switch between Shamsi, Hijri (Umm al-Qura) and Gregorian. It opens on the chosen day every time. Weeks start on Saturday (Shamsi), Sunday (Hijri) or Monday (Gregorian) (`PickerCalendars`).
+- **Start and end each have a date and a time** (Google's `start`/`end`, iCalendar's DTSTART/DTEND), so an event can last several days; the end follows the start when it moves; a message under the dialog says why Save is off (end before start, no title, no weekday, ...).
+- **Time zone** of an event: a faint line with the zone of the computer and a "Change" link. It is stored as an IANA id (`TimeZones`), times are kept on the clock of the event's zone and shown on the clock of the computer.
+- The title and notes boxes are right-to-left in Persian (the direction is set on the boxes themselves).
+- **Double-click a day** in the main calendar opens "add event" for it.
+- **About page:** "Check now", the result, "Download and install" and a progress bar (moved from Settings).
+- **Single instance, said aloud:** a second start asks the running copy to show its window; if it does not answer within 5 seconds a message says so. A start that fails shows the reason and the log path instead of vanishing. After 3 failed starts within 10 minutes the app starts in **safe mode** (no event notifications, no update check) and says so.
+- `settings.json` that cannot be read is kept as `settings.json.bad` before the defaults are used.
+
+### Changed
+- Repeat rules are stored in the event as `recurrenceRule` (the file is still schema 1: nothing of this was released). The anchor of a rule (weekday, day of the month, month and day of the year) is not stored; it is always the event's start, as in an RRULE.
+- The update download belongs to the service (`UpdateService.InstallAsync()` has no callback): it goes on when the page is left and its progress is shown again when the page is opened. A failure also shows a tray message.
+- All tooltips made in code get the direction and the font of the app (`AppTip`); the navigation pane gets the font too.
+
+### Fixed
+- The Hijri date of the pickers is the Hijri date of the app (the source chosen in the settings), so today is the same day everywhere; the Hijri picker used Umm al-Qura's days under another source and showed today one day off, with the wrong weekday.
+- A double click on the tray icon opens the main window instead of opening and closing the small calendar.
+- The title/arrows of the date picker follow the Windows 11 calendar (the title at the start, up and down triangles at the end).
+- The custom tray tooltip also shows the Hijri date (when "Hijri date in the tooltip" is on).
+- Event reminders are shown as real Windows notifications (`ToastService`, Windows App SDK) and kept in the notification centre; the tray balloon is only the fallback. Every reminder, and the reason when a notification cannot be shown, is written to `rooznama.log`.
+- The Velopack Desktop shortcut that appeared after an update is removed again (and a release can leave it out with `vpk pack --shortcuts StartMenuRoot`).
+
+### Google Calendar readiness
+- Every field maps one to one: `colorId` is Google's id ("1".."11"); `reminders` are `reminders.overrides` (method and minutes before the start); `PersonalEvent.Rrule` gives the RRULE for any Gregorian rule (`UNTIL` as a date for all-day events and in UTC for timed ones) and `RecurrenceRule.FromRrule` reads one, refusing what the app cannot express so that event can stay read-only.
+- **Shamsi and Hijri monthly or yearly rules**, which Google cannot hold, go as one event with an `RDATE` list of the Gregorian days (`PersonalEvent.Rdate`, five years or so, made again at every sync) and with the rule itself in `extendedProperties.private["rooznamaRule"]` (`PersonalEvent.RuleProperty`, read back with `RecurrenceRule.FromProperty`). To check when the provider is written: Google's limits on the size of extended properties and on the length of an RDATE list.
+- The reminder service reads `CalendarEvent.Reminders` from `App.Events`, so events of a Google provider get notifications without a change.
+- To check as well: an all-day reminder on the day itself is stored as negative minutes (09:00 on the day = -540); if the API rejects that, the provider has to convert it.
+
 ## [0.11.0] - 2026-11-29
 ### Added
 - **In-place updates with Velopack.** Settings > Updates: **Download and install** downloads only the changed files (delta packages) from the GitHub release and restarts the app. The automatic check and its switch work as before; the notification still opens the release page.

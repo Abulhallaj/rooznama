@@ -14,6 +14,7 @@ public sealed class MainCalendarHelp : HelpSection
         - عدد بزرگ روز شمسی است. روز میلادی و، اگر «نمایش روز قمری در خانه‌های تقویم» روشن باشد، روز قمری با اعداد کوچک‌تر در همان خانه نوشته می‌شوند؛ روز اول هر ماه با نام ماه.
         - **امروز** با رنگ تأکید و **روز انتخاب‌شده** با کادر مشخص می‌شود.
         - **تعطیلات رسمی** زمینه‌ی قرمز کم‌رنگ و عدد قرمز دارند؛ جمعه‌ها نیز قرمز هستند.
+        - **رویدادهای شخصی** با نقطه‌های رنگی کوچک (حداکثر سه تا) پایین خانه‌ی همان روز نشان داده می‌شوند؛ رنگ هر نقطه رنگ همان رویداد است.
 
         ## شماره‌ی هفته (از نسخه ۰.۹.۰)
         - در ابتدای هر ردیف شماره‌ی هفته‌ی سال نوشته می‌شود (ستونی با عنوان «هفته»).
@@ -26,7 +27,7 @@ public sealed class MainCalendarHelp : HelpSection
         - کلیک روی عنوان نما را از روز به ماه و سال می‌برد و فلش‌های بالا و پایین ماه را عوض می‌کنند.
         - روز را با کلیدهای صفحه‌کلید هم می‌توانید عوض کنید (بخش «کلیدها»).
 
-        > بخش «رویدادها» برای رویدادهای شخصی یا رویدادهای یک تقویم متصل است. در این نسخه چیزی در آن ثبت نمی‌شود و همیشه خالی می‌ماند.
+        > زیر تقویم، بخش «رویدادها» رویدادهای شخصی روز انتخاب‌شده را نشان می‌دهد؛ دکمه‌ی «افزودن رویداد» (یا دابل‌کلیک روی روز) رویداد تازه می‌سازد و کلیک روی یک رویداد آن را ویرایش می‌کند. راهنمای کامل در بخش «رویدادهای شخصی» است.
         """,
         """
         The Calendar page is the same monthly calendar, larger and with more features. These features exist only in the main calendar; the small calendar next to the icon stays simple.
@@ -35,6 +36,7 @@ public sealed class MainCalendarHelp : HelpSection
         - The big number is the Shamsi day. The Gregorian day and, if "Show the Hijri day in calendar cells" is on, the Hijri day are written in smaller numbers in the same cell; the first day of a month with the month name.
         - **Today** is drawn in the accent colour and the **selected day** has a frame.
         - **Official holidays** have a light red background and a red number; Fridays are also red.
+        - **Personal events** are shown as small coloured dots (at most three) at the bottom of their day's cell; each dot has the colour of its event.
 
         ## Week numbers (since version 0.9.0)
         - At the start of every row the week number of the year is written (a column titled "Wk").
@@ -47,6 +49,6 @@ public sealed class MainCalendarHelp : HelpSection
         - Clicking the title switches the view from days to months and years, and the up and down arrows change the month.
         - You can also change the day with the keyboard (see "Keys").
 
-        > The Events box is for personal events or the events of a connected calendar. In this version nothing is recorded there and it stays empty.
+        > Under the calendar, the Events box lists the personal events of the selected day; "Add event" (or a double click on a day) creates one and a click on an event edits it. The full guide is in the topic "Personal events".
         """);
 }

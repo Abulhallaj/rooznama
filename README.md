@@ -37,6 +37,7 @@
 - تعطیلات رسمی و مناسبت‌ها (۱۳۸۳ تا ۱۴۰۵، آفلاین؛ داده‌ها بر پایه‌ی سایت رسمی مرکز تقویم دانشگاه تهران. ساختار رویدادها از [تقویم FarsiUI](https://farsiui.ir/calendar)) وام گرفته شده است.
 - تاریخ قمری (با ارقام عربی) از تقویم رسمی مرکز تقویم دانشگاه تهران یا ام‌القری (قابل انتخاب در تنظیمات)؛ تبدیل تاریخ شمسی، میلادی و قمری در صفحه تبدیل
 - مناسبت‌های ثابت هر تقویم (شمسی، قمری، میلادی) برای سال‌های بعد از ۱۴۰۵؛ شماره هفته و حرکت با کلیدهای جهت‌دار و زمینه قرمز تعطیلی در تقویم اصلی (تقویم کوچک نوار وظیفه بدون تغییر)
+- رویدادهای شخصی (تمام‌روز یا ساعت‌دار، با رنگ و ایموجی، تکرار روزانه/هفتگی/ماهانه/سالانه/سفارشی بر اساس تقویم شمسی، قمری یا میلادی، و اعلان قبل از شروع) و، آزمایشی و به‌طور پیش‌فرض خاموش، همگام‌سازی دو‌طرفه با Google Calendar (از تنظیمات ← امکانات آزمایشی؛ با OAuth client خودتان؛ راهنما در پایین)
 - اجرا با ویندوز (اختیاری)
 
 ### دانلود
@@ -53,6 +54,7 @@
 
 ### به‌روزرسانی
 برنامه به‌صورت دوره‌ای (حداکثر روزی یک بار) آخرین نسخه را از GitHub می‌خواند و در صورت وجود نسخه جدید اعلان می‌دهد. فقط آخرین نسخه خوانده می‌شود و هیچ اطلاعات شخصی یا آماری ارسال نمی‌شود. از تنظیمات قابل خاموش‌کردن است.
+«دکمه‌ی «بررسی اکنون» و «دانلود و نصب» در صفحه‌ی «درباره» است؛ دانلود با رفتن به صفحه‌ی دیگر قطع نمی‌شود.»
 
 ### حمایت
 روزنما رایگان و متن‌باز است. اگر برایتان مفید بود، می‌توانید از [این لینک](https://www.coffeete.ir/abulhallaj) حمایت کنید (اختیاری است).
@@ -96,6 +98,7 @@ Rooznama shows the Shamsi (Jalali) day number on a system-tray icon. Hover for t
 - Official holidays and observances for 1383–1405, offline (data based on the [FarsiUI calendar](https://farsiui.ir/calendar))
 - Hijri dates (Arabic digits) from the official Tehran University calendars or Umm al-Qura, selectable in Settings; Shamsi, Gregorian and Hijri conversion
 - Fixed occasions per calendar (Shamsi, Hijri, Gregorian) fill in for years after 1405; week numbers, arrow-key navigation and a light red holiday background in the main calendar (the tray flyout is unchanged)
+- Personal events (all-day or timed, with colour and emoji, daily/weekly/monthly/yearly/custom repeat by the Shamsi, Hijri or Gregorian calendar, and notifications before the start) and, experimental and off by default, two-way Google Calendar sync (Settings > Experimental features; needs your own Google Cloud OAuth client, see below)
 - Optional start with Windows
 
 ### Download
@@ -112,7 +115,7 @@ Get one of the four files from [Releases](https://github.com/Abulhallaj/rooznama
 - The icon appears in the system tray (on Windows 11 it may be in the overflow area — drag it to the bar).
 
 ### Updates
-The app periodically (at most once a day) checks the GitHub releases and shows a notification when a newer version exists. In Settings, **Check now** and **Download and install** download only the files that changed (delta packages, via [Velopack](https://velopack.io)) and restart the app. No personal data or usage statistics are sent. The automatic check can be turned off in Settings. A stable version follows stable releases only; a beta version (for example `0.11.0-beta.1`) also follows pre-releases.
+The app periodically (at most once a day) checks the GitHub releases and shows a notification when a newer version exists. On the About page, **Check now** and **Download and install** download only the files that changed (delta packages, via [Velopack](https://velopack.io)) and restart the app. No personal data or usage statistics are sent. The automatic check can be turned off in Settings. A stable version follows stable releases only; a beta version (for example `0.11.0-beta.1`) also follows pre-releases.
 
 ### Support
 Rooznama is free and open source. If it's useful to you, you can [support it here](https://www.coffeete.ir/abulhallaj) (optional).
@@ -146,7 +149,8 @@ Views/                   CalendarPanel, CalendarPage, ConverterPage, SettingsPag
 Services/                TrayService (Shell_NotifyIcon), PersianDate, Loc (fa/en), AppSettings,
                          UpdateService, AppInfo, AppPaths, DayInfo, CalendarEvents (provider hook),
                          CalendarEventService + CalendarEventModels (holidays/observances),
-                         HijriService + HijriSources, CalendarRules + CalendarOccasions (fixed rules, merge, audit), WeekNumbers, Log
+                         HijriService + HijriSources, CalendarRules + CalendarOccasions (fixed rules, merge, audit), WeekNumbers,
+                         PersonalEvents + Recurrence + Reminders + ReminderService + EventColors + PersonalEventProvider, Google* (sign-in, API client, sync, scheduler), Log
 calendar/                bundled holidays, observances, fixed rules and Hijri data (JSON, copied next to the exe); see calendar/RULES.md
 tests/                   xunit tests for the calendar data service
 TipWindow                right-to-left tray tooltip
