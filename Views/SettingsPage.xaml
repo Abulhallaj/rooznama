@@ -144,6 +144,12 @@
                             <ToggleSwitch x:Name="WeeksSwitch" OnContent="{x:Bind svc:Loc.T('on')}"
                                           OffContent="{x:Bind svc:Loc.T('off')}" Toggled="Option_Toggled"/>
                         </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                            <TextBlock Text="{x:Bind svc:Loc.T('set.notify')}" TextWrapping="Wrap"/>
+                            <ToggleSwitch x:Name="NotifySwitch" OnContent="{x:Bind svc:Loc.T('on')}"
+                                          OffContent="{x:Bind svc:Loc.T('off')}" Toggled="Option_Toggled"/>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -166,11 +172,6 @@
                                           OffContent="{x:Bind svc:Loc.T('off')}" Toggled="Option_Toggled"/>
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" Spacing="6">
-                            <Button x:Name="CheckBtn" Content="{x:Bind svc:Loc.T('set.updates.check')}" Click="Check_Click"/>
-                            <TextBlock x:Name="CheckStatus" TextWrapping="Wrap" Opacity="0.8"/>
-                            <HyperlinkButton x:Name="UpdateLink" Padding="0" Visibility="Collapsed" Click="Install_Click"/>
-                        </StackPanel>
                     </Grid>
                     <TextBlock Text="{x:Bind svc:Loc.T('set.updates.note')}" TextWrapping="Wrap" Opacity="0.6" FontSize="12"/>
                 </StackPanel>

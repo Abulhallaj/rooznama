@@ -21,6 +21,7 @@ public sealed partial class SettingsPage : Page
         HijriTipSwitch.IsOn = s.ShowHijriInTooltip;
         HijriCellsSwitch.IsOn = s.ShowHijriInCells;
         WeeksSwitch.IsOn = s.ShowWeekNumbers;
+        NotifySwitch.IsOn = s.EventNotifications;
         Select(HijriSourceBox, s.HijriSource);
         Select(ColorBox, s.IconColor);
         Select(LangBox, s.Language);
@@ -69,58 +70,10 @@ public sealed partial class SettingsPage : Page
         s.ShowHijriInTooltip = HijriTipSwitch.IsOn;
         s.ShowHijriInCells = HijriCellsSwitch.IsOn;
         s.ShowWeekNumbers = WeeksSwitch.IsOn;
+        s.EventNotifications = NotifySwitch.IsOn;
 
         s.Save();
         s.ApplyStartup();
         App.Tray.Refresh();
-    }
-
-    async void Check_Click(object sender, RoutedEventArgs e)
-    {
-        UpdateLink.Visibility = Visibility.Collapsed;
-        if (AppInfo.IsDev)
-        {
-            CheckStatus.Text = Loc.T("upd.dev");
-            return;
-        }
-
-        CheckBtn.IsEnabled = false;
-        CheckStatus.Text = Loc.T("upd.checking");
-        var r = await UpdateService.CheckAsync();
-        CheckBtn.IsEnabled = true;
-
-        if (!r.Ok)
-        {
-            CheckStatus.Text = Loc.T("upd.failed");
-        }
-        else if (r.Update is { } u)
-        {
-            CheckStatus.Text = string.Format(Loc.T("upd.available"), u.Tag);
-            UpdateLink.Content = Loc.T("upd.install");
-            UpdateLink.IsEnabled = true;
-            UpdateLink.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            CheckStatus.Text = Loc.T("upd.uptodate");
-        }
-    }
-
-    async void Install_Click(object sender, RoutedEventArgs e)
-    {
-        UpdateLink.IsEnabled = false;
-        CheckBtn.IsEnabled = false;
-        CheckStatus.Text = string.Format(Loc.T("upd.installing"), 0);
-
-        // on success the app restarts and never comes back here
-        var ok = await UpdateService.InstallAsync(p =>
-            DispatcherQueue.TryEnqueue(() => CheckStatus.Text = string.Format(Loc.T("upd.installing"), p)));
-
-        if (!ok)
-        {
-            CheckStatus.Text = Loc.T("upd.installfailed");
-            UpdateLink.IsEnabled = true;
-            CheckBtn.IsEnabled = true;
-        }
     }
 }
