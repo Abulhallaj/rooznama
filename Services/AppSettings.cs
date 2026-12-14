@@ -21,6 +21,8 @@ public sealed class AppSettings
     public bool ShowHijriInTooltip { get; set; } = true;  // Hijri date in the day hover text and the tray tooltip
     public bool ShowHijriInCells { get; set; } = true;    // small Hijri day in the large calendar's cells
     public bool ShowWeekNumbers { get; set; } = true;     // week-of-year column in the large calendar
+    public bool EventNotifications { get; set; } = true;  // tray notification when a reminder of an event is due
+    public DateTime LastReminderCheck { get; set; }       // local time up to which reminders have been handled (so none repeats or is lost across restarts)
 
     static string FilePath => Path.Combine(AppPaths.DataDir, "settings.json");
 
@@ -31,7 +33,12 @@ public sealed class AppSettings
             if (File.Exists(FilePath))
                 return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // keep the damaged file for a look instead of overwriting it with the defaults at the next save
+            Log.Write("settings could not be read, using defaults: " + ex.Message);
+            try { File.Copy(FilePath, FilePath + ".bad", true); } catch { }
+        }
         return new();
     }
 
