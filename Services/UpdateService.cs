@@ -90,22 +90,55 @@ public static class UpdateService
         }
     }
 
+    // The download belongs to the service, not to a page: leaving the page (or coming back to it) neither stops nor restarts it.
+    // A page only listens to InstallProgress while it is on screen.
+    static Task<bool>? _install;
+    static int _percent;
+
+    public static bool IsInstalling => _install is { IsCompleted: false };
+    /// <summary>0-100 while <see cref="IsInstalling"/>.</summary>
+    public static int Percent => _percent;
+    /// <summary>true when the last download failed (cleared when a new one starts).</summary>
+    public static bool InstallFailed { get; private set; }
+
+    /// <summary>Raised on a background thread with the percentage; a listener must marshal to its own thread and must not throw.</summary>
+    public static event Action<int>? InstallProgress;
+
     /// <summary>Downloads the update (only the changed files when a delta exists), then restarts into the new version.</summary>
-    /// <returns>false if it failed; on success the process exits and this never returns.</returns>
-    public static async Task<bool> InstallAsync(Action<int>? progress = null)
+    /// <returns>false if it failed; on success the process exits and this never returns. Called again while a download runs, it returns that download.</returns>
+    public static Task<bool> InstallAsync() => IsInstalling ? _install! : _install = RunInstallAsync();
+
+    static async Task<bool> RunInstallAsync()
     {
+        InstallFailed = false;
+        _percent = 0;
         try
         {
-            if (_pending is null) return false;
-            await Manager.DownloadUpdatesAsync(_pending, progress);
+            if (_pending is null) { InstallFailed = true; return false; }
+            await Manager.DownloadUpdatesAsync(_pending, RaiseProgress);
             App.Tray.Dispose();   // so the tray icon doesn't linger after the process exits
             Manager.ApplyUpdatesAndRestart(_pending.TargetFullRelease);
             return true;
         }
         catch (Exception ex)
         {
-            Log.Write("update install failed: " + ex.Message);
+            Log.Write("update install failed: " + ex);
+            InstallFailed = true;
+            // the page that started it may be gone: say so where the person will see it
+            try { App.Tray.Notify(Loc.T("app.name"), Loc.T("upd.installfailed"), AppInfo.ReleasesUrl); } catch { }
             return false;
+        }
+    }
+
+    static void RaiseProgress(int percent)
+    {
+        _percent = percent;
+        var handlers = InstallProgress;
+        if (handlers is null) return;
+        foreach (var h in handlers.GetInvocationList().Cast<Action<int>>())
+        {
+            try { h(percent); }
+            catch (Exception ex) { Log.Write("update progress listener failed: " + ex.Message); }   // a listener must never stop the download
         }
     }
 

@@ -22,12 +22,84 @@ public sealed partial class AboutPage : Page
             PortableText.Visibility = Visibility.Visible;
         }
 
-        if (UpdateService.Available is { } u)
+        ShowState();
+        Loaded += (_, _) =>
         {
-            UpdateText.Text = string.Format(Loc.T("upd.available"), u.Tag);
-            UpdateLink.Content = Loc.T("upd.download");
-            UpdateLink.NavigateUri = new Uri(u.Url);
-            UpdateRow.Visibility = Visibility.Visible;
+            UpdateService.InstallProgress += OnProgress;
+            ShowState();   // the download may have moved on while this page was not on screen
+        };
+        Unloaded += (_, _) => UpdateService.InstallProgress -= OnProgress;
+    }
+
+    // the service keeps the state; this page only shows it
+    void OnProgress(int percent) => DispatcherQueue.TryEnqueue(() => ShowProgress(percent));
+
+    void ShowProgress(int percent)
+    {
+        Progress.Visibility = Visibility.Visible;
+        Progress.Value = percent;
+        CheckStatus.Text = string.Format(Loc.T("upd.installing"), PersianDate.Num(percent));
+    }
+
+    void ShowState()
+    {
+        if (UpdateService.IsInstalling)
+        {
+            CheckBtn.IsEnabled = InstallLink.IsEnabled = false;
+            InstallLink.Visibility = Visibility.Collapsed;
+            ShowProgress(UpdateService.Percent);
+            return;
         }
+
+        Progress.Visibility = Visibility.Collapsed;
+        CheckBtn.IsEnabled = true;
+        if (UpdateService.InstallFailed)
+        {
+            CheckStatus.Text = Loc.T("upd.installfailed");
+            if (UpdateService.Available is not null) ShowAvailable(UpdateService.Available);
+        }
+        else if (UpdateService.Available is { } u) ShowAvailable(u);
+    }
+
+    void ShowAvailable(Services.UpdateInfo u)
+    {
+        CheckStatus.Text = string.Format(Loc.T("upd.available"), u.Tag);
+        UpdateLink.Content = Loc.T("upd.download");
+        UpdateLink.NavigateUri = new Uri(u.Url);
+        UpdateLink.Visibility = Visibility.Visible;
+        if (UpdateService.IsInstalled)
+        {
+            InstallLink.Content = Loc.T("upd.install");
+            InstallLink.IsEnabled = true;
+            InstallLink.Visibility = Visibility.Visible;
+        }
+    }
+
+    async void Check_Click(object sender, RoutedEventArgs e)
+    {
+        InstallLink.Visibility = UpdateLink.Visibility = Visibility.Collapsed;
+        if (AppInfo.IsDev)
+        {
+            CheckStatus.Text = Loc.T("upd.dev");
+            return;
+        }
+
+        CheckBtn.IsEnabled = false;
+        CheckStatus.Text = Loc.T("upd.checking");
+        var r = await UpdateService.CheckAsync();
+        CheckBtn.IsEnabled = true;
+
+        if (!r.Ok) CheckStatus.Text = Loc.T("upd.failed");
+        else if (r.Update is { } u) ShowAvailable(u);
+        else CheckStatus.Text = Loc.T("upd.uptodate");
+    }
+
+    // on success the app restarts and never comes back here; leaving the page does not stop the download
+    async void Install_Click(object sender, RoutedEventArgs e)
+    {
+        InstallLink.IsEnabled = CheckBtn.IsEnabled = false;
+        ShowProgress(0);
+        var ok = await UpdateService.InstallAsync();
+        if (!ok) ShowState();   // the page may have been left and rebuilt: ShowState reads the failure from the service
     }
 }

@@ -13,10 +13,16 @@
         <TextBlock x:Name="PortableText" Opacity="0.7" FontSize="12" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center" Visibility="Collapsed"/>
 
-        <StackPanel x:Name="UpdateRow" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center"
-                    Visibility="Collapsed">
-            <TextBlock x:Name="UpdateText" VerticalAlignment="Center"/>
-            <HyperlinkButton x:Name="UpdateLink" Padding="4,0"/>
+        <!-- updates: check now, then download and install (the download goes on if you leave this page) -->
+        <StackPanel Spacing="6" HorizontalAlignment="Center" Margin="0,6,0,0">
+            <Button x:Name="CheckBtn" Content="{x:Bind svc:Loc.T('set.updates.check')}"
+                    HorizontalAlignment="Center" Click="Check_Click"/>
+            <TextBlock x:Name="CheckStatus" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.8"/>
+            <ProgressBar x:Name="Progress" Minimum="0" Maximum="100" Visibility="Collapsed"/>
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                <HyperlinkButton x:Name="InstallLink" Padding="4,0" Visibility="Collapsed" Click="Install_Click"/>
+                <HyperlinkButton x:Name="UpdateLink" Padding="4,0" Visibility="Collapsed"/>
+            </StackPanel>
         </StackPanel>
 
         <TextBlock Text="{x:Bind svc:Loc.T('about.desc')}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0"/>
