@@ -38,6 +38,12 @@ internal static class MainCalendarMetrics
     public const double HijriOpacity = 0.65;
     public const CellSlot HijriSlot = CellSlot.BottomStart;
 
+    // ---- event dots (one small dot in the colour of each event of the day) ----
+    public const double EventDotSize = 6;
+    public const double EventDotSpacing = 2;
+    public const int EventDotMax = 3;
+    public const CellSlot EventDotSlot = CellSlot.BottomEnd;
+
     // ---- holidays ----
     /// <summary>Background of a holiday tile: a light red that is readable on the light and the dark theme.</summary>
     public static readonly Color HolidayBackground = Color.FromArgb(0x2E, 0xE5, 0x39, 0x35);

@@ -137,7 +137,7 @@ public sealed partial class CalendarPanel : UserControl
             bool inMonth = PersianDate.Month(date) == _m && PersianDate.Year(date) == _y;
             var b = NewDayCell(date);
             b.Tag = date;
-            ToolTipService.SetToolTip(b, new ToolTip { Content = DayInfo.Text(date), FlowDirection = Loc.Flow });
+            ToolTipService.SetToolTip(b, AppTip.Make(DayInfo.Text(date)));
             Mark(b, accent: date == today, selected: date == _selected.Date, red: i % 7 == 6, dim: !inMonth);
             Grid.SetRow(b, 1 + i / 7);
             Grid.SetColumn(b, i % 7);
@@ -161,7 +161,7 @@ public sealed partial class CalendarPanel : UserControl
             if (ver != _renderVer) return;
             if (occ.Count == 0) continue;
             if (date != today && occ.Any(o => o.IsHoliday)) cell.Foreground = new SolidColorBrush(Colors.IndianRed);
-            ToolTipService.SetToolTip(cell, new ToolTip { Content = DayInfo.Text(date, occ), FlowDirection = Loc.Flow });
+            ToolTipService.SetToolTip(cell, AppTip.Make(DayInfo.Text(date, occ)));
         }
     }
 

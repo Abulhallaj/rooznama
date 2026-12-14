@@ -9,6 +9,7 @@
         </Grid.KeyboardAccelerators>
         <!-- LeftCompact: the pane sits on the right in RTL (like the reference screenshot) -->
         <NavigationView x:Name="Nav"
+                        FontFamily="{StaticResource AppFontFamily}"
                         PaneDisplayMode="LeftCompact"
                         OpenPaneLength="200"
                         IsBackButtonVisible="Collapsed"

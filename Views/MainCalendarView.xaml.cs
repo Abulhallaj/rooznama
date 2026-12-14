@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using Rooznama.Services;
 
 namespace Rooznama.Views;
@@ -23,7 +24,13 @@ public sealed partial class MainCalendarView : UserControl
     Mode _mode = Mode.Days;
     int _y, _m;
     DateTime _selected = DateTime.Today;
+    DateTime _lastClickDay;   // a second click on the same day within the system double-click time opens "add event"
+    long _lastClickTick;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetDoubleClickTime();
     int _renderVer;   // lets a slow holiday lookup notice that the view has moved on
+    readonly Dictionary<DateTime, StackPanel> _dots = new();   // the event dots of the cells on display
+    DateTime _gridFrom, _gridTo;                               // the days the day grid covers [from, to)
 
     int CellH => MainCalendarMetrics.CellHeight;
     int HeadH => MainCalendarMetrics.HeaderHeight;
@@ -36,7 +43,13 @@ public sealed partial class MainCalendarView : UserControl
         FocusVisualPrimaryThickness = new Thickness(0);
         FocusVisualSecondaryThickness = new Thickness(0);
         KeyDown += Panel_KeyDown;
-        Loaded += (_, _) => FocusSelected(false);
+        Loaded += (_, _) =>
+        {
+            App.PersonalEvents.Changed -= OnPersonalEventsChanged;   // never twice, however often the page is shown
+            App.PersonalEvents.Changed += OnPersonalEventsChanged;
+            FocusSelected(false);
+        };
+        Unloaded += (_, _) => App.PersonalEvents.Changed -= OnPersonalEventsChanged;
         ApplyMode();
         ShowToday();
     }
@@ -62,6 +75,7 @@ public sealed partial class MainCalendarView : UserControl
         ViewGrid.Children.Clear();
         ViewGrid.RowDefinitions.Clear();
         ViewGrid.ColumnDefinitions.Clear();
+        _dots.Clear();
         _renderVer++;
 
         switch (_mode)
@@ -153,7 +167,7 @@ public sealed partial class MainCalendarView : UserControl
             bool inMonth = PersianDate.Month(date) == _m && PersianDate.Year(date) == _y;
             var b = NewDayCell(date);
             b.Tag = date;
-            ToolTipService.SetToolTip(b, new ToolTip { Content = DayInfo.Text(date), FlowDirection = Loc.Flow });
+            ToolTipService.SetToolTip(b, AppTip.Make(DayInfo.Text(date)));
             Mark(b, accent: date == today, selected: date == _selected.Date, red: i % 7 == 6, dim: !inMonth);
             if (MainCalendarMetrics.FridayBackground && i % 7 == 6 && date != today) b.Background = new SolidColorBrush(MainCalendarMetrics.HolidayBackground);
             Grid.SetRow(b, 1 + i / 7);
@@ -180,7 +194,39 @@ public sealed partial class MainCalendarView : UserControl
                 Grid.SetColumn(wt, 0);
                 ViewGrid.Children.Add(wt);
             }
+        _gridFrom = start;
+        _gridTo = start.AddDays(42);
         _ = DecorateDaysAsync(_renderVer, cells);
+        _ = LoadDotsAsync(_renderVer);
+    }
+
+    // one dot per event (at most EventDotMax) in the colour of the event; also called after an edit
+    async Task LoadDotsAsync(int ver)
+    {
+        if (_mode != Mode.Days) return;
+        var from = _gridFrom;
+        var list = await App.Events.GetEventsAsync(from, _gridTo);
+        if (ver != _renderVer) return;
+
+        var byDay = new Dictionary<DateTime, List<CalendarEvent>>();
+        foreach (var e in list)
+        {
+            var last = (e.End > e.Start ? e.End.AddTicks(-1) : e.Start).Date;
+            int guard = 0;
+            for (var d = e.Start.Date; d <= last && guard++ < 62; d = d.AddDays(1))
+            {
+                if (!byDay.TryGetValue(d, out var l)) byDay[d] = l = new List<CalendarEvent>();
+                l.Add(e);
+            }
+        }
+
+        foreach (var (date, panel) in _dots)
+        {
+            panel.Children.Clear();
+            if (!byDay.TryGetValue(date, out var events)) continue;
+            foreach (var e in events.OrderBy(x => x.Start).Take(MainCalendarMetrics.EventDotMax))
+                panel.Children.Add(new Ellipse { Width = MainCalendarMetrics.EventDotSize, Height = MainCalendarMetrics.EventDotSize, Fill = EventPalette.Brush(e.ColorId) });
+        }
     }
 
     // holidays turn red (like Friday) and every occasion is added to the hover text; runs after the year files are loaded
@@ -201,7 +247,7 @@ public sealed partial class MainCalendarView : UserControl
                 cell.Foreground = new SolidColorBrush(Colors.IndianRed);
                 cell.Background = new SolidColorBrush(MainCalendarMetrics.HolidayBackground);   // a light red tile, readable on both themes
             }
-            ToolTipService.SetToolTip(cell, new ToolTip { Content = DayInfo.Text(date, occ), FlowDirection = Loc.Flow });
+            ToolTipService.SetToolTip(cell, AppTip.Make(DayInfo.Text(date, occ)));
         }
     }
 
@@ -266,6 +312,10 @@ public sealed partial class MainCalendarView : UserControl
         if (App.Settings.ShowHijriInCells && HijriService.Get(date) is { } h)
             cell.Children.Add(Number(h.Day == 1 ? HijriService.MonthName(h.Month) : HijriService.Num(h.Day),   // Arabic digits
                                      MainCalendarMetrics.HijriSize, FontWeights.Normal, MainCalendarMetrics.HijriOpacity, MainCalendarMetrics.HijriSlot));
+        var dots = new StackPanel { Orientation = Orientation.Horizontal, Spacing = MainCalendarMetrics.EventDotSpacing, IsHitTestVisible = false };
+        MainCalendarMetrics.Place(dots, MainCalendarMetrics.EventDotSlot);
+        cell.Children.Add(dots);
+        _dots[date.Date] = dots;
         b.Content = cell;
         b.Click += Cell_Click;
         return b;
@@ -334,8 +384,12 @@ public sealed partial class MainCalendarView : UserControl
                     _y = PersianDate.Year(d);
                     _m = PersianDate.Month(d);
                 }
+                bool doubleClick = d == _lastClickDay && Environment.TickCount64 - _lastClickTick <= GetDoubleClickTime();
+                _lastClickDay = d;
+                _lastClickTick = doubleClick ? 0 : Environment.TickCount64;
                 _selected = d;
                 Render(dir, dir != 0);
+                if (doubleClick) _ = EditEventAsync(null);
                 return;
             case Mode.Months when b.Tag is int m:
                 _m = m;
@@ -449,6 +503,29 @@ public sealed partial class MainCalendarView : UserControl
         });
     }
 
+    // a Google sync (on a background thread) or an edit changed the events
+    void OnPersonalEventsChanged() => DispatcherQueue.TryEnqueue(() =>
+    {
+        _ = LoadEventsAsync(_selected.Date);
+        _ = LoadDotsAsync(_renderVer);
+    });
+
+    // ---------- personal events ----------
+    async void AddEvent_Click(object sender, RoutedEventArgs e) => await EditEventAsync(null);
+
+    async void Event_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is EventRow { Source: { IsReadOnly: false, Id: { } id } } && App.PersonalEvents.Get(id) is { } existing)
+            await EditEventAsync(existing);
+    }
+
+    async Task EditEventAsync(PersonalEvent? existing)
+    {
+        if (XamlRoot is null) return;
+        var outcome = await PersonalEventDialog.ShowAsync(XamlRoot, existing, _selected);
+        if (outcome != PersonalEventDialog.Outcome.Cancelled) await LoadEventsAsync(_selected.Date);
+    }
+
     async Task LoadEventsAsync(DateTime day)
     {
         var list = await App.Events.GetEventsAsync(day, day.AddDays(1));
@@ -460,7 +537,7 @@ public sealed partial class MainCalendarView : UserControl
         var (holidays, observances) = DayInfo.Split(occ);
         HolidaysList.ItemsSource = holidays;
         ObservancesList.ItemsSource = observances;
-        EventsList.ItemsSource = list;
+        EventsList.ItemsSource = list.Select(x => new EventRow(x)).ToList();
         NoEvents.Visibility = list.Count + holidays.Count + observances.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 }

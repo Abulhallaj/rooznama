@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Rooznama.Services;
+using Rooznama.Views;
 using Windows.Foundation;
 using Windows.Graphics;
 using Windows.UI.ViewManagement;
@@ -56,7 +57,7 @@ public sealed partial class FlyoutWindow : Window
         int round = 2;                                                    // DWMWCP_ROUND
         DwmSetWindowAttribute(_hwnd, 33, ref round, sizeof(int));         // DWMWA_WINDOW_CORNER_PREFERENCE
 
-        ToolTipService.SetToolTip(CollapseBtn, new ToolTip { Content = Loc.T("tip.collapse"), FlowDirection = Loc.Flow });
+        ToolTipService.SetToolTip(CollapseBtn, AppTip.Make(Loc.T("tip.collapse")));
 
         AppWindow.Closing += (_, e) =>
         {
