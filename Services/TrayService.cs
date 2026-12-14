@@ -13,7 +13,7 @@ namespace Rooznama.Services;
 public sealed class TrayService : IDisposable
 {
     const uint WM_TRAY = 0x8001;                       // WM_APP + 1
-    const uint WM_MOUSEMOVE = 0x0200, WM_LBUTTONUP = 0x0202, WM_RBUTTONUP = 0x0205, WM_NULL = 0;
+    const uint WM_MOUSEMOVE = 0x0200, WM_LBUTTONUP = 0x0202, WM_LBUTTONDBLCLK = 0x0203, WM_RBUTTONUP = 0x0205, WM_NULL = 0;
     const uint NIN_BALLOONUSERCLICK = 0x0405;
     const uint WM_TIMECHANGE = 0x001E, WM_POWERBROADCAST = 0x0218, WM_WTSSESSION_CHANGE = 0x02B1;
     const long PBT_APMSUSPEND = 0x4, PBT_APMRESUMECRITICAL = 0x6, PBT_APMRESUMESUSPEND = 0x7, PBT_APMRESUMEAUTOMATIC = 0x12;
@@ -111,6 +111,8 @@ public sealed class TrayService : IDisposable
     long _hoverSince;
     RECT _fallbackRect;
     string? _balloonUrl;
+    Action? _balloonAction;
+    long _doubleClickAt;
 
     public TrayService()
     {
@@ -240,7 +242,20 @@ public sealed class TrayService : IDisposable
                 case WM_MOUSEMOVE:
                     Safe(() => { HealIcon(); BeginHover(); });   // hovering = the user is looking at the icon
                     break;
-                case WM_LBUTTONUP: EndHover(); Toggle(); break;
+                case WM_LBUTTONDBLCLK:
+                    // a double click is "open the app": the flyout that the first click opened closes and the main window opens
+                    EndHover();
+                    _doubleClickAt = Environment.TickCount64;
+                    Safe(() =>
+                    {
+                        if (App.Flyout.IsShown) App.Flyout.HideAnimated();
+                        App.ShowShell("calendar");
+                    });
+                    break;
+                case WM_LBUTTONUP:
+                    EndHover();
+                    if (Environment.TickCount64 - _doubleClickAt > 600) Toggle();   // the release of a double click is not a click
+                    break;
                 case WM_RBUTTONUP: EndHover(); ShowMenu(); break;
                 case NIN_BALLOONUSERCLICK:
                     OpenBalloonLink();
@@ -376,16 +391,27 @@ public sealed class TrayService : IDisposable
     // the log shows whether Windows delivered the click at all.
     void OpenBalloonLink()
     {
-        Log.Write($"notification clicked → {_balloonUrl ?? "(no link)"}");
+        Log.Write($"notification clicked → {(_balloonAction is not null ? "(action)" : _balloonUrl ?? "(no link)")}");
+        if (_balloonAction is { } action)
+        {
+            try { action(); } catch (Exception ex) { Log.Write("notification action failed: " + ex.Message); }
+            return;
+        }
         if (_balloonUrl is null) return;
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_balloonUrl) { UseShellExecute = true }); }
         catch (Exception ex) { Log.Write("notification link failed: " + ex.Message); }
     }
 
     /// <summary>Balloon / toast from the tray icon; clicking it opens <paramref name="url"/>.</summary>
-    public void Notify(string title, string text, string? url)
+    public void Notify(string title, string text, string? url) => NotifyCore(title, text, url, null);
+
+    /// <summary>Same, but clicking the balloon runs <paramref name="onClick"/> (on the UI thread) instead of opening a link.</summary>
+    public void Notify(string title, string text, Action onClick) => NotifyCore(title, text, null, onClick);
+
+    void NotifyCore(string title, string text, string? url, Action? onClick)
     {
         _balloonUrl = url;
+        _balloonAction = onClick;
         var nid = Base(NIF_INFO);
         nid.szInfoTitle = title.Length > 63 ? title[..63] : title;
         nid.szInfo = text.Length > 255 ? text[..255] : text;

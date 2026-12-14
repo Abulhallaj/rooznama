@@ -59,6 +59,10 @@ public sealed partial class TipWindow : Window
         Line2.Text = second;
         Line2.Visibility = second.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
+        // the Hijri date as the rest of the app counts it (the source chosen in the settings)
+var hijri = App.Settings.ShowHijriInTooltip && HijriService.Get(today) is { } hijriDate ? HijriService.Full(hijriDate) : "";        Line3.Text = hijri;
+        Line3.Visibility = hijri.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+
         int border = ThemeHelper.IsDark() ? 0x00404040 : 0x00C8C8C8;
         DwmSetWindowAttribute(_hwnd, 34, ref border, sizeof(int));          // single thin border, theme-aware
 

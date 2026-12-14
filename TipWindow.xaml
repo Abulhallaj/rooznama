@@ -8,6 +8,7 @@
         <StackPanel Spacing="2">
             <TextBlock x:Name="Line1" FontWeight="SemiBold" FontFamily="{StaticResource AppFontFamily}"/>
             <TextBlock x:Name="Line2" FontSize="12" Opacity="0.75" FontFamily="{StaticResource AppFontFamily}"/>
+            <TextBlock x:Name="Line3" FontSize="12" Opacity="0.75" FontFamily="{StaticResource AppFontFamily}"/>
         </StackPanel>
     </Border>
 </Window>
