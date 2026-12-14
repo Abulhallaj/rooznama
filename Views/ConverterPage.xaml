@@ -13,8 +13,7 @@
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <StackPanel Spacing="10">
                 <TextBlock Text="{x:Bind svc:Loc.T('conv.shamsi')}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                <CalendarDatePicker x:Name="FaPicker" CalendarIdentifier="PersianCalendar"
-                                    HorizontalAlignment="Stretch" DateChanged="Fa_DateChanged"/>
+                <ContentControl x:Name="FaHost" HorizontalContentAlignment="Stretch" IsTabStop="False"/>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -31,8 +30,7 @@
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <StackPanel Spacing="10">
                 <TextBlock Text="{x:Bind svc:Loc.T('conv.gregorian')}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                <CalendarDatePicker x:Name="GPicker" CalendarIdentifier="GregorianCalendar" Language="en-US"
-                                    HorizontalAlignment="Stretch" DateChanged="G_DateChanged"/>
+                <ContentControl x:Name="GHost" HorizontalContentAlignment="Stretch" IsTabStop="False"/>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -49,8 +47,7 @@
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <StackPanel Spacing="10">
                 <TextBlock Text="{x:Bind svc:Loc.T('conv.hijri')}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                <CalendarDatePicker x:Name="HPicker" CalendarIdentifier="UmAlQuraCalendar"
-                                    HorizontalAlignment="Stretch" DateChanged="H_DateChanged"/>
+                <ContentControl x:Name="HHost" HorizontalContentAlignment="Stretch" IsTabStop="False"/>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
