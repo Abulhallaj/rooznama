@@ -11,12 +11,15 @@ namespace Rooznama;
 public partial class App : Application
 {
     static Mutex? _mutex;
+    static Microsoft.UI.Xaml.DispatcherTimer? _stableTimer;   // after ~20 s of running the start counts as successful (StartupGuard)
     static ShellWindow? _shell;
 
     public static AppSettings Settings { get; } = AppSettings.Load();
 
-    // Swap this later for a Google Calendar (or other) provider.
-    public static ICalendarEventProvider Events { get; set; } = new NullEventProvider();
+    // Personal events (a JSON file next to settings.json). Events is the provider the calendar reads;
+    // swap or combine it later with a Google Calendar provider, nothing else has to change.
+    public static PersonalEventStore PersonalEvents { get; } = new(Path.Combine(AppPaths.DataDir, "personal-events.json"), Log.Write);
+    public static ICalendarEventProvider Events { get; set; } = new PersonalEventProvider(PersonalEvents);
 
     // Bundled offline holidays and observances (calendar\ next to the exe).
     public static CalendarEventService CalendarData { get; } =
@@ -29,6 +32,7 @@ public partial class App : Application
 
     public static FlyoutWindow Flyout { get; private set; } = null!;
     public static TrayService Tray { get; private set; } = null!;
+    public static StartupGuard Guard { get; private set; } = null!;
 
     /// <summary>true on the first run right after the Velopack installer (the app has no window to say it is running).</summary>
     public static bool IsFirstRun { get; private set; }
@@ -38,6 +42,8 @@ public partial class App : Application
         // Velopack install / update / uninstall hooks: must run first; during those runs it does its job and exits.
         VelopackApp.Build()
             .OnFirstRun(_ => IsFirstRun = true)
+            .OnAfterUpdateFastCallback(_ => RemoveDesktopShortcut())
+            .OnRestarted(_ => RemoveDesktopShortcut())
             .OnBeforeUninstallFastCallback(_ =>
             {
                 try
@@ -49,17 +55,47 @@ public partial class App : Application
             })
             .Run();
 
-        _mutex = new Mutex(true, "Rooznama.SingleInstance", out bool isNew);
-        if (!isNew) Environment.Exit(0);
+        _mutex = new Mutex(true, @"Local\Rooznama.SingleInstance", out bool isNew);
+        if (!isNew)
+        {
+            SingleInstance.SignalFirst();   // the first copy shows its window; if it cannot, the person is told
+            Environment.Exit(0);
+        }
+        Guard = new StartupGuard(Path.Combine(AppPaths.DataDir, "startup.json"));
 
         // "auto" = leave it alone so the app follows the Windows light/dark setting live
         if (Settings.Theme == "dark") RequestedTheme = ApplicationTheme.Dark;
         else if (Settings.Theme == "light") RequestedTheme = ApplicationTheme.Light;
 
         InitializeComponent();
+
+        // whatever goes wrong is written to the log; after the first seconds a UI error is survived, before that it ends the start
+        UnhandledException += (_, e) =>
+        {
+            Log.Write("unhandled UI exception: " + e.Exception);
+            if (Guard.IsStable) e.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write("fatal: " + e.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Write("unobserved task exception: " + e.Exception);
+            e.SetObserved();
+        };
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        try { Launch(); }
+        catch (Exception ex)
+        {
+            // the app cannot start: say why instead of vanishing
+            Log.Write("start failed: " + ex);
+            NativeMessage.Show(string.Format(Loc.T("run.crash"), ex.Message, Log.FilePath), error: true);
+            Environment.Exit(1);
+        }
+    }
+
+    void Launch()
     {
         ApplyFont();
         _ = CalendarData.GetYearAsync(PersianDate.Year(DateTime.Today));   // warm the cache off the UI thread
@@ -67,8 +103,40 @@ public partial class App : Application
         Tray = new TrayService();
 
         if (Settings.StartWithWindows) Settings.ApplyStartup();   // keeps the Run path current if the exe was moved/updated
-        UpdateService.Start();
+        SingleInstance.Listen(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread(), () => ShowShell("calendar"));
+
+        if (Guard.SafeMode)
+        {
+            // the optional parts stay off this time; the message comes after the tray icon exists
+            Log.Write($"safe mode after {Guard.Failures} failed starts");
+            NativeMessage.Show(string.Format(Loc.T("run.safemode"), Log.FilePath), error: false);
+        }
+        else
+        {
+            UpdateService.Start();
+            ToastService.Init(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread(), () => ShowShell("calendar"));
+            ReminderService.Start();
+        }
         if (IsFirstRun) TrayHint.ShowOnFirstRun();
+
+        _stableTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        _stableTimer.Tick += (_, _) => { _stableTimer.Stop(); Guard.MarkStable(); };
+        _stableTimer.Start();
+    }
+
+    // Velopack puts a Desktop shortcut next to the Start menu one; this app only wants the Start menu one
+    static void RemoveDesktopShortcut()
+    {
+        try
+        {
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            foreach (var name in new[] { "Rooznama", "روزنما" })
+            {
+                var lnk = Path.Combine(desktop, name + ".lnk");
+                if (File.Exists(lnk)) File.Delete(lnk);
+            }
+        }
+        catch { }
     }
 
     /// <summary>The FontFamily string actually applied (shown in About for diagnosis).</summary>
@@ -128,6 +196,8 @@ public partial class App : Application
 
     public static void Quit()
     {
+        Guard.MarkCleanExit();
+        ReminderService.Save();
         Tray.Dispose();
         _shell?.Close();
         Flyout.AllowClose = true;

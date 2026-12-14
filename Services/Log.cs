@@ -5,7 +5,7 @@ public static class Log
 {
     static readonly object Gate = new();
 
-    static string FilePath => Path.Combine(AppPaths.DataDir, "rooznama.log");
+    public static string FilePath => Path.Combine(AppPaths.DataDir, "rooznama.log");
 
     public static void Write(string message)
     {
