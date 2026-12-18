@@ -6,7 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 ## Unreleased
 
 ## [0.12.0] - 2026-12-14
-### Added (experimental personal event)
+### Added (personal event)
 - **Personal events** in the main calendar: add, edit and delete (all-day or timed, with notes). They are stored in `personal-events.json` next to `settings.json` (atomic writes; a damaged file is kept as `.bad`; a file from a newer version is never overwritten).
 - **Colour and emoji.** Two buttons at the end of the title box: an emoji button (opens the Windows emoji panel; the emoji becomes part of the title, as it is in Google) and a coloured circle with the 11 Google Calendar event colours. The colour is drawn as a dot (up to three) on the day's cell in the main calendar and as a faint background of the event in the day's list (`MainCalendarMetrics.EventDot*`).
 - **Date box** shows the date in the calendar of the interface (Shamsi in Persian) with the Gregorian date fainter beside it, and opens a calendar of the same kind; the stored date is still Gregorian.
