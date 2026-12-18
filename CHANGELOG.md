@@ -4,6 +4,8 @@ All notable changes to **Rooznama (روزنما)** are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
+### Fixed
+- A `personal-events.json` written by a newer version is now recognised by its `schemaVersion` before anything else is read. Before, a value this version did not know (a new member of an enum, say) made the file look damaged and it was moved away as `.bad`.
 
 ## [0.12.0] - 2026-12-14
 ### Added (personal event)
