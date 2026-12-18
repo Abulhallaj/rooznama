@@ -271,6 +271,151 @@ public sealed class PersonalEventStoreTests : IDisposable
         Assert.Contains("\"method\": \"Popup\"", File.ReadAllText(FilePath));
     }
 
+    // ---------- for the sync engine ----------
+    static PersonalEvent ForCalendar(string title) =>
+        new() { Title = title, IsAllDay = true, Start = new DateTime(2026, 11, 5), End = new DateTime(2026, 11, 6), CalendarId = "primary" };
+
+    [Fact]
+    public void Every_save_and_delete_counts_as_a_local_revision()
+    {
+        var store = NewStore();
+        var e = ForCalendar("الف");
+        store.Save(e);
+        Assert.Equal(1, store.Get(e.Id)!.LocalRevision);
+        store.Save(store.Get(e.Id)!);
+        Assert.Equal(2, store.Get(e.Id)!.LocalRevision);
+        store.Delete(e.Id);
+        Assert.Equal(3, Assert.Single(store.Pending()).LocalRevision);
+    }
+
+    [Fact]
+    public void An_event_with_a_target_calendar_waits_to_be_created_and_a_local_one_does_not()
+    {
+        var store = NewStore();
+        var local = AllDay("محلی", new DateTime(2026, 11, 5));
+        var target = ForCalendar("هدف");
+        store.Save(local);
+        store.Save(target);
+
+        Assert.Equal(EventSyncState.LocalOnly, store.Get(local.Id)!.SyncState);
+        var pending = Assert.Single(store.Pending());
+        Assert.Equal(target.Id, pending.Id);
+        Assert.True(pending.NeedsCreate);
+        Assert.Equal(EventSyncState.PendingUpload, pending.SyncState);
+    }
+
+    [Fact]
+    public void A_confirmed_upload_marks_the_event_synced_without_counting_as_a_change()
+    {
+        var store = NewStore();
+        var e = ForCalendar("الف");
+        store.Save(e);
+        var sent = Assert.Single(store.Pending());
+        var updated = store.Get(e.Id)!.UpdatedUtc;
+        int changes = 0;
+        store.Changed += () => changes++;
+
+        Assert.True(store.MarkSynced(e.Id, sent.LocalRevision, e.Id, "etag-1"));
+
+        var back = store.Get(e.Id)!;
+        Assert.Equal(EventSyncState.Synced, back.SyncState);
+        Assert.Equal(e.Id, back.ExternalId);
+        Assert.Equal("etag-1", back.ETag);
+        Assert.Equal(updated, back.UpdatedUtc);
+        Assert.Equal(sent.LocalRevision, back.LocalRevision);
+        Assert.Equal(0, changes);
+        Assert.Empty(store.Pending());
+        Assert.Equal(EventSyncState.Synced, NewStore().Get(e.Id)!.SyncState);   // and it is on disk
+    }
+
+    [Fact]
+    public void An_edit_made_during_an_upload_keeps_the_event_pending()
+    {
+        var store = NewStore();
+        var e = ForCalendar("الف");
+        store.Save(e);
+        var sent = Assert.Single(store.Pending());        // the engine starts sending revision 1 ...
+        var edit = store.Get(e.Id)!;
+        edit.Title = "ب";
+        store.Save(edit);                                 // ... and the user edits meanwhile
+
+        Assert.True(store.MarkSynced(e.Id, sent.LocalRevision, e.Id, "etag-1"));
+
+        var back = store.Get(e.Id)!;
+        Assert.Equal(EventSyncState.PendingUpload, back.SyncState);
+        Assert.Equal("ب", back.Title);
+        Assert.Equal(e.Id, back.ExternalId);              // the remote id is known now, so the next send is a change, not a creation
+        Assert.Equal("etag-1", back.ETag);
+        Assert.False(back.NeedsCreate);
+        Assert.Single(store.Pending());
+    }
+
+    [Fact]
+    public void A_copy_taken_before_a_sync_cannot_bring_back_an_old_etag()
+    {
+        var store = NewStore();
+        var e = ForCalendar("الف");
+        store.Save(e);
+        var stale = store.Get(e.Id)!;                     // the dialog opens ...
+        store.MarkSynced(e.Id, 1, e.Id, "etag-2");        // ... a sync finishes meanwhile ...
+        stale.Title = "ب";
+        store.Save(stale);                                // ... and the dialog saves
+
+        var back = store.Get(e.Id)!;
+        Assert.Equal("ب", back.Title);
+        Assert.Equal(e.Id, back.ExternalId);
+        Assert.Equal("etag-2", back.ETag);
+        Assert.Equal(EventSyncState.PendingUpload, back.SyncState);
+        Assert.Equal(2, back.LocalRevision);
+    }
+
+    [Fact]
+    public void Deleting_an_event_with_a_target_calendar_leaves_a_tombstone_even_before_it_was_confirmed()
+    {
+        var store = NewStore();
+        var e = ForCalendar("الف");
+        store.Save(e);
+        store.Delete(e.Id);
+
+        Assert.Empty(store.All());
+        var tomb = Assert.Single(store.Pending());
+        Assert.True(tomb.IsDeleted);
+        Assert.Equal(EventSyncState.PendingDelete, tomb.SyncState);
+        Assert.Null(tomb.ExternalId);
+        Assert.Single(NewStore().Pending());              // and it survives a restart
+    }
+
+    [Fact]
+    public void A_tombstone_learns_the_remote_id_of_an_upload_that_arrived_and_is_removed_when_its_deletion_is_confirmed()
+    {
+        var store = NewStore();
+        var e = ForCalendar("الف");
+        store.Save(e);
+        var sent = Assert.Single(store.Pending());
+        store.Delete(e.Id);                               // deleted while the creation was on its way
+
+        Assert.True(store.MarkSynced(e.Id, sent.LocalRevision, e.Id, "etag-1"));
+        var tomb = Assert.Single(store.Pending());
+        Assert.Equal(e.Id, tomb.ExternalId);
+        Assert.Equal(EventSyncState.PendingDelete, tomb.SyncState);
+
+        Assert.True(store.CompleteDelete(e.Id));
+        Assert.Empty(store.Pending());
+        Assert.DoesNotContain(e.Id, File.ReadAllText(FilePath));
+        Assert.False(store.CompleteDelete(e.Id));
+    }
+
+    [Fact]
+    public void Only_a_tombstone_can_be_completed()
+    {
+        var store = NewStore();
+        var e = ForCalendar("الف");
+        store.Save(e);
+
+        Assert.False(store.CompleteDelete(e.Id));
+        Assert.NotNull(store.Get(e.Id));
+    }
+
     // ---------- the file ----------
     [Fact]
     public void A_damaged_file_is_kept_as_bad_and_the_store_starts_fresh()
@@ -297,6 +442,20 @@ public sealed class PersonalEventStoreTests : IDisposable
         Assert.Empty(store.All());
         Assert.False(store.Save(AllDay("الف", new DateTime(2026, 11, 5))));
         Assert.False(store.Delete("x"));
+        Assert.Equal(newer, File.ReadAllText(FilePath));
+    }
+
+    [Fact]
+    public void A_newer_file_is_recognised_before_it_is_parsed_so_values_this_version_does_not_know_never_look_like_damage()
+    {
+        Directory.CreateDirectory(_dir);
+        const string newer = """{ "schemaVersion": 2, "events": [ { "id": "x", "title": "future", "syncState": "SomethingNew", "start": "not a date" } ] }""";
+        File.WriteAllText(FilePath, newer);
+
+        var store = NewStore();
+        Assert.False(store.CanWrite);
+        Assert.Empty(store.All());
+        Assert.False(File.Exists(FilePath + ".bad"));
         Assert.Equal(newer, File.ReadAllText(FilePath));
     }
 
