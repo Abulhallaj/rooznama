@@ -20,6 +20,11 @@ public sealed class PersonalEvent
     [JsonPropertyName("calendarId")] public string? CalendarId { get; set; }
     [JsonPropertyName("etag")] public string? ETag { get; set; }
     [JsonPropertyName("syncState")] public EventSyncState SyncState { get; set; } = EventSyncState.LocalOnly;
+    /// <summary>Counts the local changes (every Save and Delete). The sync engine notes the number it sends; if the number has moved on when the answer comes back, the event was edited during the upload and is still pending.</summary>
+    [JsonPropertyName("localRevision")] public int LocalRevision { get; set; }
+
+    /// <summary>True for an event that has a target calendar but no remote id yet: the next sync has to create it (its SyncState is PendingUpload). For a tombstone it means the creation may or may not have reached the remote calendar.</summary>
+    [JsonIgnore] public bool NeedsCreate => ExternalId is null && CalendarId is not null;
 
     // --- content ---
     [JsonPropertyName("title")] public string Title { get; set; } = "";
@@ -123,14 +128,18 @@ public sealed class PersonalEventStore
         try
         {
             if (!File.Exists(_path)) return;
-            var file = JsonSerializer.Deserialize<PersonalEventFile>(File.ReadAllText(_path), JsonOptions);
-            if (file is null) return;
-            if (file.SchemaVersion > SupportedSchemaVersion)
+            var text = File.ReadAllText(_path);
+            // the version is read before anything else is parsed: a newer file can hold values this version does not know (a new
+            // enum member, a changed type), and failing on those would look like damage and move the file away as .bad
+            int version = ReadSchemaVersion(text);
+            if (version > SupportedSchemaVersion)
             {
                 _readOnly = true;   // written by a newer Rooznama: read nothing, change nothing
-                _log?.Invoke($"personal events: {_path} has a newer schemaVersion {file.SchemaVersion}; left untouched");
+                _log?.Invoke($"personal events: {_path} has a newer schemaVersion {version}; left untouched");
                 return;
             }
+            var file = JsonSerializer.Deserialize<PersonalEventFile>(text, JsonOptions);
+            if (file is null) return;
             _items = file.Events ?? new List<PersonalEvent>();
             foreach (var e in _items) e.Reminders ??= new List<EventReminder>();
         }
@@ -144,6 +153,14 @@ public sealed class PersonalEventStore
             _readOnly = true;
             _log?.Invoke($"personal events: cannot read {_path}: {ex.Message}");
         }
+    }
+
+    // 0 when the text has no readable schemaVersion; text that is not JSON at all throws JsonException, like a damaged file
+    static int ReadSchemaVersion(string text)
+    {
+        using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+        return doc.RootElement is { ValueKind: JsonValueKind.Object } root
+               && root.TryGetProperty("schemaVersion", out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n : 0;
     }
 
     public bool CanWrite => !_readOnly;
@@ -175,26 +192,31 @@ public sealed class PersonalEventStore
             {
                 var old = _items[i];
                 ev.CreatedUtc = old.CreatedUtc;
-                ev.ExternalId ??= old.ExternalId;
+                // the link to the remote calendar belongs to the sync engine, not to whoever edited a copy: what is stored wins, so a
+                // copy taken before a sync finished cannot bring back an old ETag
+                ev.ExternalId = old.ExternalId ?? ev.ExternalId;
+                ev.ETag = old.ETag ?? ev.ETag;
                 ev.CalendarId ??= old.CalendarId;
-                ev.ETag ??= old.ETag;
+                ev.LocalRevision = old.LocalRevision + 1;
                 ev.IsDeleted = false;
                 _items[i] = ev;
             }
             else
             {
                 ev.CreatedUtc = now;
+                ev.LocalRevision = 1;
                 _items.Add(ev);
             }
             ev.UpdatedUtc = now;
-            ev.SyncState = ev.ExternalId is null ? EventSyncState.LocalOnly : EventSyncState.PendingUpload;
+            // a remote id (a change to send) or a target calendar (a creation to send) means the event has to be sent
+            ev.SyncState = ev.ExternalId is null && ev.CalendarId is null ? EventSyncState.LocalOnly : EventSyncState.PendingUpload;
             if (!Write()) return false;
         }
         Changed?.Invoke();
         return true;
     }
 
-    /// <summary>Removes an event. One that already exists remotely stays as a tombstone until the deletion has been sent.</summary>
+    /// <summary>Removes an event. One that exists remotely, or has a target calendar (its creation may already be on the way), stays as a tombstone until the deletion has been sent.</summary>
     public bool Delete(string id)
     {
         lock (_gate)
@@ -202,7 +224,7 @@ public sealed class PersonalEventStore
             if (_readOnly) return false;
             int i = _items.FindIndex(x => x.Id == id);
             if (i < 0) return false;
-            if (_items[i].ExternalId is null)
+            if (_items[i].ExternalId is null && _items[i].CalendarId is null)
             {
                 _items.RemoveAt(i);
             }
@@ -211,6 +233,7 @@ public sealed class PersonalEventStore
                 var tomb = _items[i].Clone();
                 tomb.IsDeleted = true;
                 tomb.SyncState = EventSyncState.PendingDelete;
+                tomb.LocalRevision++;
                 tomb.UpdatedUtc = DateTime.UtcNow;
                 _items[i] = tomb;
             }
@@ -218,6 +241,57 @@ public sealed class PersonalEventStore
         }
         Changed?.Invoke();
         return true;
+    }
+
+    // ---------- for the sync engine ----------
+    // These never count as a local change: they leave UpdatedUtc and LocalRevision alone and raise no Changed.
+
+    /// <summary>Copies of what has not reached the remote calendar yet: changes, creations and tombstones. Nothing else.</summary>
+    public IReadOnlyList<PersonalEvent> Pending()
+    {
+        lock (_gate)
+            return _items.Where(e => e.SyncState is EventSyncState.PendingUpload or EventSyncState.PendingDelete).Select(e => e.Clone()).ToList();
+    }
+
+    /// <summary>
+    /// The remote calendar has the event: stores its remote id and ETag. <paramref name="sentRevision"/> is the
+    /// <see cref="PersonalEvent.LocalRevision"/> of the copy that was sent; the event becomes Synced only if it was not edited
+    /// meanwhile. A tombstone gets the id too (the creation did arrive, so the deletion now knows what to delete) and stays
+    /// PendingDelete. False when the event is unknown or the file cannot be written.
+    /// </summary>
+    public bool MarkSynced(string id, int sentRevision, string externalId, string? etag)
+    {
+        lock (_gate)
+        {
+            if (_readOnly) return false;
+            int i = _items.FindIndex(x => x.Id == id);
+            if (i < 0) return false;
+            var old = _items[i];
+            var c = old.Clone();
+            c.ExternalId = externalId;
+            c.ETag = etag;
+            if (!c.IsDeleted && c.LocalRevision == sentRevision) c.SyncState = EventSyncState.Synced;
+            _items[i] = c;
+            if (Write()) return true;
+            _items[i] = old;   // memory and file must not disagree about what has been sent
+            return false;
+        }
+    }
+
+    /// <summary>The remote calendar confirmed a deletion (or never had the event): the tombstone goes. False when there is no tombstone with this id.</summary>
+    public bool CompleteDelete(string id)
+    {
+        lock (_gate)
+        {
+            if (_readOnly) return false;
+            int i = _items.FindIndex(x => x.Id == id && x.IsDeleted);
+            if (i < 0) return false;
+            var tomb = _items[i];
+            _items.RemoveAt(i);
+            if (Write()) return true;
+            _items.Insert(i, tomb);
+            return false;
+        }
     }
 
     bool Write()
