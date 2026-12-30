@@ -9,6 +9,7 @@
 
 [![build](https://github.com/Abulhallaj/rooznama/actions/workflows/build.yml/badge.svg)](https://github.com/Abulhallaj/rooznama/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/abulhallaj/rooznama/total)
 
 [فارسی](#فارسی) · [English](#english) · [Changelog](CHANGELOG.md)
 
