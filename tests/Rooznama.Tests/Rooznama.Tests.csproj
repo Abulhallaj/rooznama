@@ -12,6 +12,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.*" />
     <PackageReference Include="xunit" Version="2.9.*" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.*" />
+    <!-- Google sign-in tokens are encrypted with Windows DPAPI before they are written to disk -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.*" />
   </ItemGroup>
 
   <!-- the data service has no WinUI dependency, so its sources are compiled straight into the tests -->
@@ -30,6 +32,10 @@
     <Compile Include="..\..\Services\EventColors.cs" Link="Linked\EventColors.cs" />
     <Compile Include="..\..\Services\StartupGuard.cs" Link="Linked\StartupGuard.cs" />
     <Compile Include="..\..\Services\TimeZones.cs" Link="Linked\TimeZones.cs" />
+    <Compile Include="..\..\Services\RemoteCalendar.cs" Link="Linked\RemoteCalendar.cs" />
+    <Compile Include="..\..\Services\GoogleCalendarClient.cs" Link="Linked\GoogleCalendarClient.cs" />
+    <Compile Include="..\..\Services\GoogleAuth.cs" Link="Linked\GoogleAuth.cs" />
+    <Compile Include="..\..\Services\GoogleTokenStore.cs" Link="Linked\GoogleTokenStore.cs" />
   </ItemGroup>
 
   <!-- the real dataset, copied next to the test assembly as calendar\ -->
