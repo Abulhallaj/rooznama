@@ -36,6 +36,9 @@
     <Compile Include="..\..\Services\GoogleCalendarClient.cs" Link="Linked\GoogleCalendarClient.cs" />
     <Compile Include="..\..\Services\GoogleAuth.cs" Link="Linked\GoogleAuth.cs" />
     <Compile Include="..\..\Services\GoogleTokenStore.cs" Link="Linked\GoogleTokenStore.cs" />
+    <Compile Include="..\..\Services\GoogleEventCache.cs" Link="Linked\GoogleEventCache.cs" />
+    <Compile Include="..\..\Services\GoogleCalendarSync.cs" Link="Linked\GoogleCalendarSync.cs" />
+    <Compile Include="..\..\Services\GoogleEventMapper.cs" Link="Linked\GoogleEventMapper.cs" />
   </ItemGroup>
 
   <!-- the real dataset, copied next to the test assembly as calendar\ -->
