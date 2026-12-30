@@ -6,6 +6,10 @@ public record CalendarEvent(string Title, DateTime Start, DateTime End)
     public string? Id { get; init; }
     /// <summary>"personal" today; later for example "google".</summary>
     public string Source { get; init; } = "";
+    /// <summary>Which calendar of that source the event is from ("Work", "Family"); null when the source has only one.</summary>
+    public string? SourceName { get; init; }
+    /// <summary>That calendar's colour as #rrggbb, for events that have no colour of their own.</summary>
+    public string? SourceColor { get; init; }
     public bool IsAllDay { get; init; }
     public bool IsReadOnly { get; init; } = true;
     public bool Repeats { get; init; }
