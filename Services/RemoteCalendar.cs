@@ -74,8 +74,21 @@ public sealed class RemoteEvent
     [JsonPropertyName("updated")] public DateTimeOffset? Updated { get; set; }
     [JsonPropertyName("reminders")] public RemoteReminders? Reminders { get; set; }
     [JsonPropertyName("extendedProperties")] public RemoteExtendedProperties? ExtendedProperties { get; set; }
+    /// <summary>default, birthday, focusTime, outOfOffice, workingLocation or fromGmail.</summary>
+    [JsonPropertyName("eventType")] public string? EventType { get; set; }
+    /// <summary>Only what Rooznama needs of the guest list: whether the user declined.</summary>
+    [JsonPropertyName("attendees")] public List<RemoteAttendee>? Attendees { get; set; }
 
     [JsonIgnore] public bool IsCancelled => Status == "cancelled";
+    [JsonIgnore] public bool IsDeclinedByMe => Attendees?.Any(a => a.Self && a.ResponseStatus == "declined") == true;
+}
+
+public sealed class RemoteAttendee
+{
+    /// <summary>True for the entry that is the signed-in user.</summary>
+    [JsonPropertyName("self")] public bool Self { get; set; }
+    /// <summary>needsAction, declined, tentative or accepted.</summary>
+    [JsonPropertyName("responseStatus")] public string? ResponseStatus { get; set; }
 }
 
 public sealed class RemoteCalendarInfo
