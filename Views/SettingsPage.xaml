@@ -154,6 +154,38 @@
                 </StackPanel>
             </Border>
 
+            <!-- Connected calendars (experimental) -->
+            <Border Padding="16" CornerRadius="8"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="{x:Bind svc:Loc.T('g.title')}" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    <InfoBar IsOpen="True" IsClosable="False" Severity="Warning" Message="{x:Bind svc:Loc.T('g.experimental')}"/>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{x:Bind svc:Loc.T('g.enable')}" TextWrapping="Wrap"/>
+                        <ToggleSwitch x:Name="GoogleSwitch" OnContent="{x:Bind svc:Loc.T('on')}"
+                                      OffContent="{x:Bind svc:Loc.T('off')}" Toggled="Google_Toggled"/>
+                    </StackPanel>
+
+                    <StackPanel x:Name="GooglePanel" Spacing="12" Visibility="Collapsed">
+                        <TextBlock x:Name="GoogleAccountText" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="GoogleStatusText" TextWrapping="Wrap" Opacity="0.8"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="GoogleConnectBtn" Click="GoogleConnect_Click"/>
+                            <Button x:Name="GoogleCancelBtn" Content="{x:Bind svc:Loc.T('g.cancel')}" Click="GoogleCancel_Click" Visibility="Collapsed"/>
+                            <Button x:Name="GoogleSyncBtn" Content="{x:Bind svc:Loc.T('g.sync')}" Click="GoogleSync_Click" Visibility="Collapsed"/>
+                            <Button x:Name="GoogleDisconnectBtn" Content="{x:Bind svc:Loc.T('g.disconnect')}" Click="GoogleDisconnect_Click" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <StackPanel x:Name="GoogleCalendarsBox" Spacing="6" Visibility="Collapsed">
+                            <TextBlock Text="{x:Bind svc:Loc.T('g.calendars')}"/>
+                            <StackPanel x:Name="GoogleCalendarsPanel" Spacing="2"/>
+                        </StackPanel>
+                        <TextBlock Text="{x:Bind svc:Loc.T('g.note')}" TextWrapping="Wrap" Opacity="0.6" FontSize="12"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Updates -->
             <Border Padding="16" CornerRadius="8"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"

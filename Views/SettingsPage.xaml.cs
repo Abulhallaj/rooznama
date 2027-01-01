@@ -27,6 +27,7 @@ public sealed partial class SettingsPage : Page
         Select(LangBox, s.Language);
         Select(FontBox, s.FontName);
         Select(ThemeBox, s.Theme);
+        InitGoogle();
 
         _loading = false;
     }
