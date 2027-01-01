@@ -23,6 +23,10 @@ public sealed class AppSettings
     public bool ShowWeekNumbers { get; set; } = true;     // week-of-year column in the large calendar
     public bool EventNotifications { get; set; } = true;  // tray notification when a reminder of an event is due
     public DateTime LastReminderCheck { get; set; }       // local time up to which reminders have been handled (so none repeats or is lost across restarts)
+    public bool GoogleEnabled { get; set; }               // experimental: show the events of the user's Google calendars (read-only)
+    public string GoogleAccount { get; set; } = "";       // the signed-in Google account, as Settings shows it
+    public List<string> GoogleCalendarIds { get; set; } = new();   // the Google calendars the user chose to show
+    public DateTime GoogleLastSyncUtc { get; set; }       // when a sync last finished without errors
 
     static string FilePath => Path.Combine(AppPaths.DataDir, "settings.json");
 

@@ -16,12 +16,12 @@ public partial class App : Application
 
     public static AppSettings Settings { get; } = AppSettings.Load();
 
-    // Personal events (a JSON file next to settings.json). Events is the provider the calendar reads;
-    // swap or combine it later with a Google Calendar provider, nothing else has to change.
+    // Personal events (a JSON file next to settings.json).
     public static PersonalEventStore PersonalEvents { get; } = new(Path.Combine(AppPaths.DataDir, "personal-events.json"), Log.Write);
     // Events from Google: a cache file the sync fills (empty until the user connects an account). Events is what the calendar reads.
     public static GoogleEventCache GoogleEvents { get; } = new(Path.Combine(AppPaths.DataDir, "google-events-cache.json"), Log.Write);
     public static ICalendarEventProvider Events { get; set; } = new CompositeEventProvider(new PersonalEventProvider(PersonalEvents), new GoogleEventProvider(GoogleEvents));
+
     // Bundled offline holidays and observances (calendar\ next to the exe).
     public static CalendarEventService CalendarData { get; } =
         new(Path.Combine(AppContext.BaseDirectory, "calendar"), Log.Write);
@@ -117,6 +117,7 @@ public partial class App : Application
             UpdateService.Start();
             ToastService.Init(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread(), () => ShowShell("calendar"));
             ReminderService.Start();
+            GoogleSyncService.Start();
         }
         if (IsFirstRun) TrayHint.ShowOnFirstRun();
 

@@ -266,7 +266,8 @@ public sealed class GoogleTokenProvider
     readonly GoogleTokenStore _store;
     readonly HttpClient _http;
     readonly Func<DateTimeOffset> _now;
-    readonly SemaphoreSlim _gate = new(1, 1);
+    readonly SemaphoreSlim _gate = new(1, 1);   // held during a refresh, which is a network call
+    readonly object _state = new();             // guards _current and _loaded; never held for long, so the UI thread can ask IsConnected at any time
     GoogleTokens? _current;
     bool _loaded;
 
@@ -278,27 +279,17 @@ public sealed class GoogleTokenProvider
         _now = now ?? (() => DateTimeOffset.UtcNow);
     }
 
-    public bool IsConnected
-    {
-        get
-        {
-            _gate.Wait();
-            try { return Current() is not null; }
-            finally { _gate.Release(); }
-        }
-    }
+    public bool IsConnected => Current() is not null;
 
     /// <summary>Keeps the tokens of a finished sign-in. False when they could not be written to disk (they work until the app closes).</summary>
     public bool Adopt(GoogleTokens tokens)
     {
-        _gate.Wait();
-        try
+        lock (_state)
         {
             _current = tokens;
             _loaded = true;
-            return _store.Save(tokens);
         }
-        finally { _gate.Release(); }
+        return _store.Save(tokens);
     }
 
     /// <param name="forceRefresh">Ignore the expiry time and ask Google for a new token (after it answered 401).</param>
@@ -326,7 +317,7 @@ public sealed class GoogleTokenProvider
                 ExpiresAt = _now().AddSeconds(r.ExpiresIn > 0 ? r.ExpiresIn : 3600),
                 Scope = string.IsNullOrEmpty(r.Scope) ? tokens.Scope : r.Scope,
             };
-            _current = next;
+            lock (_state) _current = next;
             _store.Save(next);   // a failed write only means another refresh after a restart
             return next.AccessToken;
         }
@@ -350,19 +341,25 @@ public sealed class GoogleTokenProvider
                 catch (HttpRequestException) { }
             }
             _store.Delete();
-            _current = null;
-            _loaded = true;
+            lock (_state)
+            {
+                _current = null;
+                _loaded = true;
+            }
         }
         finally { _gate.Release(); }
     }
 
     GoogleTokens? Current()
     {
-        if (!_loaded)
+        lock (_state)
         {
-            _current = _store.Load();
-            _loaded = true;
+            if (!_loaded)
+            {
+                _current = _store.Load();
+                _loaded = true;
+            }
+            return _current;
         }
-        return _current;
     }
 }

@@ -31,6 +31,9 @@ public sealed class GoogleCalendarSync
     /// <summary>A private extended property that Rooznama puts on every event it sends to Google. Such events are Rooznama's own and are not imported back.</summary>
     public const string OwnedKey = "rooznamaId";
 
+    /// <summary>The error a calendar reports when Google could not be reached at all.</summary>
+    public const string NoConnectionError = "No connection to Google Calendar";
+
     public const int MonthsBack = 12;
     public const int MonthsAhead = 25;
     /// <summary>When the cached window reaches less far than this into the future, the next sync downloads again with a fresh window.</summary>
@@ -95,7 +98,7 @@ public sealed class GoogleCalendarSync
                 catch (Exception e) when (e is HttpRequestException || (e is OperationCanceledException && !ct.IsCancellationRequested))
                 {
                     _log?.Invoke($"google sync: no connection ({e.Message})");
-                    for (int j = i; j < selected.Count; j++) outcomes.Add(Failed(selected[j].Id, "No connection to Google Calendar"));
+                    for (int j = i; j < selected.Count; j++) outcomes.Add(Failed(selected[j].Id, NoConnectionError));
                     break;
                 }
             }
