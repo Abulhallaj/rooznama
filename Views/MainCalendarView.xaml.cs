@@ -47,9 +47,15 @@ public sealed partial class MainCalendarView : UserControl
         {
             App.PersonalEvents.Changed -= OnPersonalEventsChanged;   // never twice, however often the page is shown
             App.PersonalEvents.Changed += OnPersonalEventsChanged;
+            App.GoogleEvents.Changed -= OnPersonalEventsChanged;
+            App.GoogleEvents.Changed += OnPersonalEventsChanged;
             FocusSelected(false);
         };
-        Unloaded += (_, _) => App.PersonalEvents.Changed -= OnPersonalEventsChanged;
+        Unloaded += (_, _) =>
+        {
+            App.PersonalEvents.Changed -= OnPersonalEventsChanged;
+            App.GoogleEvents.Changed -= OnPersonalEventsChanged;
+        };
         ApplyMode();
         ShowToday();
     }
@@ -225,7 +231,7 @@ public sealed partial class MainCalendarView : UserControl
             panel.Children.Clear();
             if (!byDay.TryGetValue(date, out var events)) continue;
             foreach (var e in events.OrderBy(x => x.Start).Take(MainCalendarMetrics.EventDotMax))
-                panel.Children.Add(new Ellipse { Width = MainCalendarMetrics.EventDotSize, Height = MainCalendarMetrics.EventDotSize, Fill = EventPalette.Brush(e.ColorId) });
+                panel.Children.Add(new Ellipse { Width = MainCalendarMetrics.EventDotSize, Height = MainCalendarMetrics.EventDotSize, Fill = EventPalette.Brush(e.ColorId, e.SourceColor) });
         }
     }
 

@@ -9,6 +9,7 @@ public sealed class GoogleEventProvider : ICalendarEventProvider
 
     public Task<IReadOnlyList<CalendarEvent>> GetEventsAsync(DateTime from, DateTime to)
     {
+        if (!App.Settings.GoogleEnabled) return Task.FromResult<IReadOnlyList<CalendarEvent>>(Array.Empty<CalendarEvent>());   // switched off: the cache stays, nothing is shown
         var result = new List<CalendarEvent>();
         foreach (var calendar in _cache.Snapshot())
             foreach (var remote in calendar.Events)
