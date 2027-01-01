@@ -39,6 +39,7 @@
     <Compile Include="..\..\Services\GoogleEventCache.cs" Link="Linked\GoogleEventCache.cs" />
     <Compile Include="..\..\Services\GoogleCalendarSync.cs" Link="Linked\GoogleCalendarSync.cs" />
     <Compile Include="..\..\Services\GoogleEventMapper.cs" Link="Linked\GoogleEventMapper.cs" />
+    <Compile Include="..\..\Services\SyncBackoff.cs" Link="Linked\SyncBackoff.cs" />
   </ItemGroup>
 
   <!-- the real dataset, copied next to the test assembly as calendar\ -->

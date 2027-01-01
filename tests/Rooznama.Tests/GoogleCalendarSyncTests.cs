@@ -292,7 +292,7 @@ public sealed class GoogleCalendarSyncTests : IDisposable
         var report = await NewSync(cache).SyncAsync(new[] { Sel("primary"), Sel("family") });
 
         Assert.Equal(2, report.Calendars.Count);
-        Assert.All(report.Calendars, c => Assert.NotNull(c.Error));
+        Assert.All(report.Calendars, c => Assert.Equal(GoogleCalendarSync.NoConnectionError, c.Error));
         Assert.Single(_remote.Calls);
         Assert.Empty(cache.Snapshot());
     }
